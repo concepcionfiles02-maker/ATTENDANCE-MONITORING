@@ -313,7 +313,7 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* LEFT: Clean Encode Form (Date Auto + Dropdowns + View List) */}
         <div className="space-y-5 lg:col-span-7">
-          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
             {/* Compact Auto-Date Header */}
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
@@ -520,7 +520,7 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
 
           {/* Select Names from Masterlist + Prominent VIEW LIST Button */}
           <section className="rounded-xl border border-slate-200 bg-white">
-            <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <div>
                 <h2 className="flex items-center gap-2 text-sm font-bold text-[#0B2545]">
                   <Users className="h-4 w-4 text-[#C9971C]" />
@@ -534,7 +534,7 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowViewListModal(true)}
-                className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#133A6E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0B2545]"
+                className="inline-flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#133A6E] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0B2545] sm:w-auto sm:py-2"
               >
                 <ListChecks className="h-4 w-4 text-[#F5D67B]" />
                 View List ({matrix.members.length})
@@ -632,7 +632,7 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
               )}
             </div>
 
-            <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <div className="text-xs text-slate-600">
                 <span className="font-mono font-semibold tabular-nums text-[#0B2545]">
                   {selectionBreakdown.toWrite.length}
@@ -657,7 +657,7 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
                   !effectiveVia
                 }
                 onClick={handleEncodeSubmit}
-                className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#0B2545] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#133A6E] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#0B2545] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#133A6E] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:py-2.5"
               >
                 <Send className="h-4 w-4 text-[#E6BA48]" />
                 Save Attendance
@@ -784,16 +784,16 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
         </aside>
       </div>
 
-      {/* VIEW LIST Multi-Select Modal */}
+      {/* VIEW LIST Multi-Select Modal (bottom sheet on mobile) */}
       {showViewListModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="viewlist-modal-title"
         >
-          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b-2 border-[#C9971C] bg-[#0B2545] px-6 py-4 text-white">
+          <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-h-[85vh] sm:rounded-xl sm:pb-0">
+            <div className="flex items-center justify-between border-b-2 border-[#C9971C] bg-[#0B2545] px-5 py-3.5 text-white sm:px-6 sm:py-4">
               <div>
                 <h2 id="viewlist-modal-title" className="text-base font-bold text-[#F5D67B]">
                   Masterlist View List ({matrix.members.length} names)
@@ -891,17 +891,17 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4">
+            <div className="flex flex-col gap-2.5 border-t border-slate-200 bg-slate-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
               <span className="font-mono text-xs font-semibold tabular-nums text-[#0B2545]">
                 {selectionBreakdown.toWrite.length} selected ready
               </span>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
                 <button
                   type="button"
                   onClick={() => setShowViewListModal(false)}
-                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:px-4 sm:py-2"
                 >
-                  Done Selecting
+                  Done
                 </button>
                 <button
                   type="button"
@@ -915,10 +915,10 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
                     setShowViewListModal(false);
                     handleEncodeSubmit();
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B2545] px-4 py-2 text-xs font-semibold text-white hover:bg-[#133A6E] disabled:opacity-45"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0B2545] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#133A6E] disabled:opacity-45 sm:px-4 sm:py-2"
                 >
                   <Send className="h-3.5 w-3.5 text-[#F5D67B]" />
-                  Save Attendance ({selectionBreakdown.toWrite.length})
+                  Save ({selectionBreakdown.toWrite.length})
                 </button>
               </div>
             </div>

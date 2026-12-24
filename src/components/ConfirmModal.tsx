@@ -30,13 +30,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
     >
-      <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+      <div className="w-full max-w-lg overflow-hidden rounded-t-2xl border border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-xl sm:pb-0">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:gap-4 sm:px-6">
           <div className="flex items-start gap-3">
             <div
               className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
@@ -68,11 +68,11 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         </div>
 
         {items && items.length > 0 && (
-          <div className="px-6 py-3">
-            <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+          <div className="px-5 py-3 sm:px-6">
+            <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 sm:max-h-56">
               <ul className="space-y-1.5 font-mono text-xs text-slate-700">
                 {items.slice(0, 40).map((item, idx) => (
-                  <li key={`${item}-${idx}`} className="truncate border-b border-slate-200/70 pb-1.5 last:border-b-0 last:pb-0">
+                  <li key={`${item}-${idx}`} className="break-words border-b border-slate-200/70 pb-1.5 last:border-b-0 last:pb-0">
                     {item}
                   </li>
                 ))}
@@ -86,12 +86,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 px-6 py-4">
+        <div className="flex flex-col-reverse gap-2 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:gap-2.5 sm:px-6">
           <button
             type="button"
             onClick={onCancel}
             disabled={isBusy}
-            className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#133A6E] disabled:opacity-50"
+            className="w-full whitespace-nowrap rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#133A6E] disabled:opacity-50 sm:w-auto sm:py-2"
           >
             {cancelLabel}
           </button>
@@ -99,7 +99,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={isBusy}
-            className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 ${
+            className={`w-full whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 sm:w-auto sm:py-2 ${
               tone === 'danger'
                 ? 'bg-rose-700 hover:bg-rose-800 focus-visible:outline-rose-700'
                 : 'bg-[#0B2545] hover:bg-[#133A6E] focus-visible:outline-[#0B2545]'

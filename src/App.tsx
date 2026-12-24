@@ -3,15 +3,20 @@ import type { User } from 'firebase/auth';
 import appLogo from './assets/images/gathering_attendance_logo_1798110656257.jpg';
 import {
   CalendarPlus,
+  ClipboardCheck,
   Download,
   ExternalLink,
+  Eye,
+  FileSpreadsheet,
   Loader2,
   LogOut,
   RefreshCw,
   RotateCcw,
   Save,
   Search,
+  TableProperties,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -52,6 +57,8 @@ import { MasterlistView } from './components/MasterlistView';
 import { AttendanceGrid } from './components/AttendanceGrid';
 import { SummaryView } from './components/SummaryView';
 import { ConfirmModal } from './components/ConfirmModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import {
   AddDateModal,
   AddMembersModal,
@@ -681,20 +688,26 @@ export default function App() {
     );
   }
 
-  const navItems: Array<{ key: ViewMode; label: string; requiresMatrix?: boolean }> = [
-    { key: 'encode', label: 'Encode', requiresMatrix: true },
-    { key: 'preview', label: 'Preview', requiresMatrix: true },
-    { key: 'summary', label: 'Summary Report', requiresMatrix: true },
-    { key: 'masterlist', label: 'Masterlist', requiresMatrix: true },
-    { key: 'setup', label: 'Sheets' },
+  const navItems: Array<{
+    key: ViewMode;
+    label: string;
+    shortLabel: string;
+    icon: React.ComponentType<{ className?: string }>;
+    requiresMatrix?: boolean;
+  }> = [
+    { key: 'encode', label: 'Encode', shortLabel: 'Encode', icon: ClipboardCheck, requiresMatrix: true },
+    { key: 'preview', label: 'Preview', shortLabel: 'Preview', icon: Eye, requiresMatrix: true },
+    { key: 'summary', label: 'Summary Report', shortLabel: 'Summary', icon: TableProperties, requiresMatrix: true },
+    { key: 'masterlist', label: 'Masterlist', shortLabel: 'List', icon: Users, requiresMatrix: true },
+    { key: 'setup', label: 'Sheets', shortLabel: 'Sheets', icon: FileSpreadsheet },
   ];
 
   return (
     <div className="min-h-screen bg-[#F6F8FB] text-[#0B1C33]">
       {/* MCGI Royal Navy & Gold Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b-2 border-[#C9971C] bg-[#0B2545] text-white">
-        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-4 px-4 sm:gap-8 sm:px-6">
-          <div className="flex shrink-0 items-center gap-2.5">
+        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4 sm:gap-8 sm:px-6">
+          <div className="flex min-w-0 shrink-0 items-center gap-2.5">
             <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg ring-1 ring-[#F5D67B]/35">
               <img
                 src={appLogo}
@@ -702,12 +715,13 @@ export default function App() {
                 className="h-full w-full scale-[1.12] object-cover"
               />
             </div>
-            <span className="whitespace-nowrap text-base font-bold tracking-tight text-[#F5D67B]">
+            <span className="truncate whitespace-nowrap text-[15px] font-bold tracking-tight text-[#F5D67B] sm:text-base">
               Gathering Attendance
             </span>
           </div>
 
-          <nav className="flex items-center gap-4 overflow-x-auto text-sm font-medium text-slate-200 sm:gap-6">
+          {/* Desktop horizontal nav */}
+          <nav className="hidden items-center gap-6 text-sm font-medium text-slate-200 md:flex">
             {navItems.map((item) => {
               const active = viewMode === item.key;
               const disabled = Boolean(item.requiresMatrix && !matrix);
@@ -717,7 +731,7 @@ export default function App() {
                   type="button"
                   disabled={disabled}
                   onClick={() => setViewMode(item.key)}
-                  className={`shrink-0 whitespace-nowrap border-b-2 py-1 text-xs transition-colors disabled:opacity-40 sm:text-sm ${
+                  className={`shrink-0 whitespace-nowrap border-b-2 py-1 text-sm transition-colors disabled:opacity-40 ${
                     active
                       ? 'border-[#F5D67B] font-semibold text-white'
                       : 'border-transparent hover:text-[#F5D67B]'
@@ -729,20 +743,24 @@ export default function App() {
             })}
           </nav>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/20"
-            title={user?.email ?? 'Sign out'}
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Sign Out</span>
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <PWAInstallButton variant="header" />
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/20 sm:px-3"
+              title={user?.email ?? 'Sign out'}
+              aria-label="Sign out"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
+      {/* Main Content Area (extra bottom space on mobile for bottom nav bar) */}
+      <main className="mx-auto max-w-[1600px] px-3.5 pb-24 pt-4 sm:px-6 sm:py-5 md:pb-8">
         {notice && (
           <div
             className={`mb-4 flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-sm ${
@@ -822,11 +840,11 @@ export default function App() {
                 </a>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full items-center gap-2 sm:w-auto">
                 <button
                   type="button"
                   onClick={() => loadMatrix(token, matrix.spreadsheetId, matrix.sheetTitle)}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:flex-initial sm:py-1.5"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Refresh
@@ -834,7 +852,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => exportMatrixToCsv(matrix)}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:flex-initial sm:py-1.5"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Export CSV
@@ -1038,6 +1056,35 @@ export default function App() {
           if (!isMutating) setConfirmState(null);
         }}
       />
+      <OfflineIndicator />
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t-2 border-[#C9971C] bg-[#0B2545] pb-[env(safe-area-inset-bottom)] text-slate-300 shadow-[0_-4px_16px_rgba(11,37,69,0.18)] md:hidden"
+      >
+        <div className="grid grid-cols-5">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = viewMode === item.key;
+            const disabled = Boolean(item.requiresMatrix && !matrix);
+            return (
+              <button
+                key={`mobile-${item.key}`}
+                type="button"
+                disabled={disabled}
+                onClick={() => setViewMode(item.key)}
+                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-medium transition-colors disabled:opacity-35 ${
+                  active ? 'bg-white/10 font-semibold text-[#F5D67B]' : 'text-slate-300 active:bg-white/10'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span className="truncate">{item.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

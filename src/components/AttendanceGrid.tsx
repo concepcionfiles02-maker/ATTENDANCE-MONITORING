@@ -139,18 +139,20 @@ export const AttendanceGrid: React.FC<AttendanceGridProps> = ({
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <div className="matrix-scroll max-h-[calc(100vh-260px)] overflow-auto">
+      <div className="matrix-scroll max-h-[calc(100dvh-290px)] overflow-auto sm:max-h-[calc(100vh-260px)]">
         <table className="w-max min-w-full border-collapse text-left">
           <thead className="sticky top-0 z-20">
             {/* Row 1: Fixed NAME (rowSpan 2) + Continuous DATE headers (colSpan 2) */}
             <tr>
               <th
                 rowSpan={2}
-                className="sticky left-0 z-30 min-w-[240px] max-w-[280px] border-b-2 border-r-2 border-[#C9971C] bg-[#0B2545] px-4 py-3 text-left text-xs font-semibold tracking-wider text-[#F5D67B]"
+                className="sticky left-0 z-30 min-w-[140px] max-w-[165px] border-b-2 border-r-2 border-[#C9971C] bg-[#0B2545] px-2.5 py-2.5 text-left text-xs font-semibold tracking-wider text-[#F5D67B] sm:min-w-[240px] sm:max-w-[280px] sm:px-4 sm:py-3"
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-1.5">
                   <span>{matrix.nameHeader}</span>
-                  <span className="font-mono text-[10px] font-normal text-slate-300">FIXED</span>
+                  <span className="hidden font-mono text-[10px] font-normal text-slate-300 sm:inline">
+                    FIXED
+                  </span>
                 </div>
               </th>
 
@@ -158,16 +160,16 @@ export const AttendanceGrid: React.FC<AttendanceGridProps> = ({
                 <th
                   key={dateCol.colIndex}
                   colSpan={2}
-                  className="group min-w-[260px] border-b border-r border-white/20 bg-[#133A6E] px-3 py-2.5 text-center text-xs font-semibold tracking-wide text-white"
+                  className="group min-w-[210px] border-b border-r border-white/20 bg-[#133A6E] px-2.5 py-2 text-center text-[11px] font-semibold tracking-wide text-white sm:min-w-[260px] sm:px-3 sm:py-2.5 sm:text-xs"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-1.5 sm:gap-2">
                     <span className="mx-auto truncate font-mono">{dateCol.label}</span>
-                    <div className="flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
+                    <div className="flex shrink-0 items-center gap-0.5 opacity-90 transition-opacity sm:opacity-60 sm:group-hover:opacity-100">
                       <button
                         type="button"
                         onClick={() => onRequestRenameDate(dateCol)}
                         title={`Rename ${dateCol.label}`}
-                        className="rounded p-1 text-[#F5D67B] hover:bg-white/15 hover:text-white"
+                        className="rounded p-1.5 text-[#F5D67B] hover:bg-white/15 hover:text-white sm:p-1"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
@@ -175,7 +177,7 @@ export const AttendanceGrid: React.FC<AttendanceGridProps> = ({
                         type="button"
                         onClick={() => onRequestDeleteDate(dateCol)}
                         title={`Delete ${dateCol.label}`}
-                        className="rounded p-1 text-slate-200 hover:bg-rose-600 hover:text-white"
+                        className="rounded p-1.5 text-slate-200 hover:bg-rose-600 hover:text-white sm:p-1"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -187,12 +189,12 @@ export const AttendanceGrid: React.FC<AttendanceGridProps> = ({
               {/* Trailing quick-add column */}
               <th
                 rowSpan={2}
-                className="min-w-[140px] border-b-2 border-[#C9971C] bg-slate-50 px-3 py-2 text-center align-middle"
+                className="min-w-[120px] border-b-2 border-[#C9971C] bg-slate-50 px-2.5 py-2 text-center align-middle sm:min-w-[140px] sm:px-3"
               >
                 <button
                   type="button"
                   onClick={onRequestAddDate}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-dashed border-[#133A6E]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#0B2545] transition-colors hover:border-[#0B2545] hover:bg-[#EBF1FA]"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-dashed border-[#133A6E]/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B2545] transition-colors hover:border-[#0B2545] hover:bg-[#EBF1FA] sm:px-3"
                 >
                   <CalendarPlus className="h-3.5 w-3.5 text-[#C9971C]" />
                   Add Date
@@ -204,10 +206,10 @@ export const AttendanceGrid: React.FC<AttendanceGridProps> = ({
             <tr>
               {visibleDates.map((dateCol) => (
                 <React.Fragment key={`sub-${dateCol.colIndex}`}>
-                  <th className="min-w-[130px] border-b-2 border-r border-[#C9971C]/60 bg-[#FBF4DF] px-3 py-2 text-center text-[11px] font-bold tracking-wider text-[#0B2545]">
+                  <th className="min-w-[105px] border-b-2 border-r border-[#C9971C]/60 bg-[#FBF4DF] px-2 py-2 text-center text-[10px] font-bold tracking-wider text-[#0B2545] sm:min-w-[130px] sm:px-3 sm:text-[11px]">
                     {dateCol.gatheringHeader}
                   </th>
-                  <th className="min-w-[130px] border-b-2 border-r border-slate-300 bg-[#FBF4DF] px-3 py-2 text-center text-[11px] font-bold tracking-wider text-[#0B2545]">
+                  <th className="min-w-[105px] border-b-2 border-r border-slate-300 bg-[#FBF4DF] px-2 py-2 text-center text-[10px] font-bold tracking-wider text-[#0B2545] sm:min-w-[130px] sm:px-3 sm:text-[11px]">
                     {dateCol.viaHeader}
                   </th>
                 </React.Fragment>
@@ -252,13 +254,13 @@ export const AttendanceGrid: React.FC<AttendanceGridProps> = ({
                   >
                     {/* Fixed NAME Cell */}
                     <td
-                      className={`sticky left-0 z-10 border-b border-r-2 border-slate-200 px-4 py-0 text-sm font-medium text-[#0B2545] ${
+                      className={`sticky left-0 z-10 border-b border-r-2 border-slate-200 px-2.5 py-0 text-xs font-medium text-[#0B2545] sm:px-4 sm:text-sm ${
                         nameState.isPending
                           ? 'bg-[#FBF4DF]'
                           : 'bg-white group-hover/row:bg-slate-50'
                       }`}
                     >
-                      <div className="relative flex h-10 items-center justify-between gap-2">
+                      <div className="relative flex h-10 items-center justify-between gap-1 sm:gap-2">
                         {isEditingName ? (
                           <input
                             ref={inputRef}
@@ -289,7 +291,7 @@ export const AttendanceGrid: React.FC<AttendanceGridProps> = ({
                                   nameState.value
                                 )
                               }
-                              className="flex-1 truncate text-left text-sm font-medium text-[#0B2545] hover:text-[#133A6E]"
+                              className="flex-1 truncate text-left text-xs font-medium text-[#0B2545] hover:text-[#133A6E] sm:text-sm"
                               title="Click to edit name"
                             >
                               {nameState.value}
@@ -298,7 +300,7 @@ export const AttendanceGrid: React.FC<AttendanceGridProps> = ({
                               type="button"
                               onClick={() => onRequestDeleteMember(member)}
                               title={`Remove ${member.name}`}
-                              className="shrink-0 rounded p-1 text-slate-300 opacity-0 transition-opacity hover:bg-rose-50 hover:text-rose-700 group-hover/row:opacity-100 focus:opacity-100"
+                              className="hidden shrink-0 rounded p-1 text-slate-300 opacity-0 transition-opacity hover:bg-rose-50 hover:text-rose-700 group-hover/row:opacity-100 focus:opacity-100 sm:inline-flex"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Columns3, Lock, TableProperties } from 'lucide-react';
 import appLogo from '../assets/images/gathering_attendance_logo_1798110656257.jpg';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SignedOutLandingProps {
   onSignIn: () => void;
@@ -16,26 +17,29 @@ export const SignedOutLanding: React.FC<SignedOutLandingProps> = ({
   return (
     <div className="min-h-screen bg-[#F6F8FB] text-[#0B1C33]">
       <header className="border-b-2 border-[#C9971C] bg-[#0B2545] text-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-6">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg ring-1 ring-[#F5D67B]/35">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:h-16 sm:gap-8 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg ring-1 ring-[#F5D67B]/35 sm:h-9 sm:w-9">
               <img
                 src={appLogo}
                 alt="Gathering Attendance logo"
                 className="h-full w-full scale-[1.12] object-cover"
               />
             </div>
-            <span className="whitespace-nowrap text-lg font-bold tracking-tight text-[#F5D67B]">
+            <span className="truncate whitespace-nowrap text-base font-bold tracking-tight text-[#F5D67B] sm:text-lg">
               Gathering Attendance
             </span>
           </div>
-          <span className="hidden whitespace-nowrap text-sm text-slate-200 sm:inline">
-            Google Sheets Sync
-          </span>
+          <div className="flex shrink-0 items-center gap-3">
+            <PWAInstallButton variant="header" />
+            <span className="hidden whitespace-nowrap text-sm text-slate-200 sm:inline">
+              Google Sheets Sync
+            </span>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16 lg:py-24">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <h1 className="max-w-xl text-balance text-3xl font-bold tracking-tight text-[#0B2545] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12]">

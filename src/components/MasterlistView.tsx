@@ -80,7 +80,7 @@ export const MasterlistView: React.FC<MasterlistViewProps> = ({
       {/* Add Names Card */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-4 lg:self-start"
+        className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-4 lg:self-start"
       >
         <div className="flex items-center gap-2">
           <UserPlus className="h-5 w-5 text-[#133A6E]" />
@@ -152,20 +152,25 @@ export const MasterlistView: React.FC<MasterlistViewProps> = ({
           </div>
         </div>
 
-        <div className="max-h-[540px] overflow-y-auto">
+        <div className="max-h-[60dvh] overflow-y-auto sm:max-h-[540px]">
           <table className="w-full border-collapse text-left text-sm">
             <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
               <tr>
-                <th className="w-14 px-5 py-2.5">#</th>
-                <th className="px-4 py-2.5">Name</th>
-                <th className="px-4 py-2.5 text-right">Sessions Logged</th>
-                <th className="w-20 px-5 py-2.5 text-right">Action</th>
+                <th className="w-10 px-3 py-2.5 sm:w-14 sm:px-5">#</th>
+                <th className="px-2 py-2.5 sm:px-4">Name</th>
+                <th className="px-2 py-2.5 text-right sm:px-4">
+                  <span className="sm:hidden">Logs</span>
+                  <span className="hidden sm:inline">Sessions Logged</span>
+                </th>
+                <th className="w-12 px-3 py-2.5 text-right sm:w-20 sm:px-5">
+                  <span className="sr-only sm:not-sr-only">Action</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredMembers.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-5 py-12 text-center text-sm text-slate-500">
+                  <td colSpan={4} className="px-4 py-12 text-center text-sm text-slate-500">
                     {matrix.members.length === 0
                       ? 'Wala pang pangalan sa Masterlist.'
                       : 'Walang tugmang pangalan.'}
@@ -174,21 +179,21 @@ export const MasterlistView: React.FC<MasterlistViewProps> = ({
               ) : (
                 filteredMembers.map((m, idx) => (
                   <tr key={m.rowIndex} className="hover:bg-slate-50/80">
-                    <td className="px-5 py-2.5 font-mono text-xs tabular-nums text-slate-400">
+                    <td className="px-3 py-2.5 font-mono text-xs tabular-nums text-slate-400 sm:px-5">
                       {idx + 1}
                     </td>
-                    <td className="px-4 py-2.5 text-sm font-medium text-[#0B2545]">
+                    <td className="px-2 py-2.5 text-sm font-medium text-[#0B2545] sm:px-4">
                       {m.name}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-slate-600">
+                    <td className="whitespace-nowrap px-2 py-2.5 text-right font-mono text-xs tabular-nums text-slate-600 sm:px-4">
                       {countMemberAttendance(m)} / {matrix.dates.length}
                     </td>
-                    <td className="px-5 py-2.5 text-right">
+                    <td className="px-3 py-2 text-right sm:px-5">
                       <button
                         type="button"
                         onClick={() => onRequestDeleteMember(m)}
                         title={`Remove ${m.name}`}
-                        className="rounded p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-700"
+                        className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-700"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

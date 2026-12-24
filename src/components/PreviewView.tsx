@@ -209,27 +209,27 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
                 className="overflow-hidden rounded-xl border border-slate-200 bg-white"
               >
                 {/* Exact Top Line: GATHERING : PM | DECEMBER 24, 2026 */}
-                <div className="flex flex-col gap-3 border-b-2 border-[#C9971C] bg-[#0B2545] px-5 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-b-2 border-[#C9971C] bg-[#0B2545] px-4 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-5">
                   <button
                     type="button"
                     onClick={() => toggleExpanded(session.key, defaultOpen)}
-                    className="flex flex-1 items-center gap-2.5 text-left"
+                    className="flex flex-1 items-center gap-2 text-left sm:gap-2.5"
                   >
-                    <span className="text-[#F5D67B]">
+                    <span className="shrink-0 text-[#F5D67B]">
                       {isExpanded ? (
                         <ChevronDown className="h-4 w-4" />
                       ) : (
                         <ChevronRight className="h-4 w-4" />
                       )}
                     </span>
-                    <span className="font-mono text-sm font-bold tracking-wide text-white sm:text-base">
+                    <span className="font-mono text-xs font-bold leading-snug tracking-wide text-white sm:text-base">
                       <span className="text-[#F5D67B]">GATHERING :</span> {session.gatheringLabel}{' '}
                       <span className="text-[#F5D67B]/70">|</span> {session.dateLabel}
                     </span>
                   </button>
 
-                  <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
-                    <span className="font-mono text-xs text-slate-200">
+                  <div className="flex flex-wrap items-center gap-2 sm:justify-end sm:gap-2.5">
+                    <span className="w-full font-mono text-xs text-slate-200 sm:w-auto">
                       TOTAL: <strong className="text-[#F5D67B]">{session.attendees.length}</strong>
                     </span>
 
@@ -237,7 +237,7 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
                       <button
                         type="button"
                         onClick={() => handleCopySession(session)}
-                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                        className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 sm:flex-initial sm:py-1.5"
                       >
                         {isCopied ? (
                           <>
@@ -263,7 +263,7 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
                             : undefined
                         )
                       }
-                      className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[#C9971C] px-3 py-1.5 text-xs font-semibold text-[#0B2545] transition-colors hover:bg-[#DFAB2A]"
+                      className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-[#C9971C] px-3 py-2 text-xs font-semibold text-[#0B2545] transition-colors hover:bg-[#DFAB2A] sm:flex-initial sm:py-1.5"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Encode More
@@ -273,7 +273,7 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
 
                 {/* VIA SUMMARY COUNTS */}
                 {Object.keys(session.viaCounts).length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs sm:px-5">
                     {Object.entries(session.viaCounts).map(([v, count]) => (
                       <span
                         key={v}
@@ -289,7 +289,7 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
 
                 {/* EXACT LIST BELOW: JAYVEE REYES | LOKAL */}
                 {isExpanded && (
-                  <div className="divide-y divide-slate-100 px-5 py-2">
+                  <div className="divide-y divide-slate-100 px-4 py-2 sm:px-5">
                     {session.attendees.length === 0 ? (
                       <p className="py-5 text-center text-xs text-slate-500">
                         Wala pang na-encode sa petsang ito.
@@ -300,13 +300,13 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
                           key={`${a.name}-${idx}`}
                           className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
                         >
-                          <div className="flex min-w-0 items-center gap-2 font-mono text-xs sm:text-sm">
-                            <span className="w-6 shrink-0 tabular-nums text-slate-400">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs sm:text-sm">
+                            <span className="w-5 shrink-0 tabular-nums text-slate-400 sm:w-6">
                               {idx + 1}.
                             </span>
-                            <span className="font-semibold text-[#0B2545]">{a.name}</span>
+                            <span className="break-words font-semibold text-[#0B2545]">{a.name}</span>
                             <span className="text-slate-300">|</span>
-                            <span className={`rounded px-2 py-0.5 text-xs font-semibold ${getViaStyleClass(a.via)}`}>
+                            <span className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold sm:text-xs ${getViaStyleClass(a.via)}`}>
                               {a.via}
                             </span>
                           </div>
