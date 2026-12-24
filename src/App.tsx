@@ -56,7 +56,7 @@ import {
   RenameDateModal,
 } from './components/QuickAddModals';
 
-const CONNECTION_STORAGE_KEY = 'gathering_attendance_active_sheet_v1';
+const CONNECTION_STORAGE_PREFIX = 'gathering_attendance_active_sheet_v2_';
 
 type ViewMode = 'encode' | 'preview' | 'summary' | 'masterlist' | 'setup';
 
@@ -74,9 +74,13 @@ interface NoticeBanner {
   message: string;
 }
 
-function loadSavedConnection(): ActiveConnection | null {
+function getUserConnectionKey(uid: string): string {
+  return `${CONNECTION_STORAGE_PREFIX}${uid}`;
+}
+
+function loadSavedConnection(uid: string): ActiveConnection | null {
   try {
-    const raw = localStorage.getItem(CONNECTION_STORAGE_KEY);
+    const raw = localStorage.getItem(getUserConnectionKey(uid));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<ActiveConnection>;
     if (parsed.spreadsheetId && parsed.sheetTitle) {
@@ -91,9 +95,9 @@ function loadSavedConnection(): ActiveConnection | null {
   }
 }
 
-function saveConnection(conn: ActiveConnection) {
+function saveConnection(uid: string, conn: ActiveConnection) {
   try {
-    localStorage.setItem(CONNECTION_STORAGE_KEY, JSON.stringify(conn));
+    localStorage.setItem(getUserConnectionKey(uid), JSON.stringify(conn));
   } catch {
     // Ignore storage quota errors
   }
@@ -108,11 +112,9 @@ export default function App() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
-  // Sheet & UI state
-  const [connection, setConnection] = useState<ActiveConnection | null>(loadSavedConnection);
-  const [viewMode, setViewMode] = useState<ViewMode>(
-    loadSavedConnection() ? 'encode' : 'setup'
-  );
+  // Sheet & UI state (scoped per signed-in Google user)
+  const [connection, setConnection] = useState<ActiveConnection | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>('setup');
   const [matrix, setMatrix] = useState<AttendanceMatrix | null>(null);
   const [isLoadingSheet, setIsLoadingSheet] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
@@ -148,7 +150,8 @@ export default function App() {
       accessToken: string,
       spreadsheetId: string,
       sheetTitle: string,
-      nextView?: ViewMode
+      nextView?: ViewMode,
+      ownerUid?: string
     ) => {
       setIsLoadingSheet(true);
       setNotice(null);
@@ -159,7 +162,10 @@ export default function App() {
         setSelectedDateFilter('ALL');
         const nextConn = { spreadsheetId: data.spreadsheetId, sheetTitle: data.sheetTitle };
         setConnection(nextConn);
-        saveConnection(nextConn);
+        const uidToSave = ownerUid ?? user?.uid;
+        if (uidToSave) {
+          saveConnection(uidToSave, nextConn);
+        }
         if (nextView) {
           setViewMode(nextView);
         }
@@ -179,7 +185,7 @@ export default function App() {
         setIsLoadingSheet(false);
       }
     },
-    [handleAuthExpired]
+    [handleAuthExpired, user]
   );
 
   useEffect(() => {
@@ -187,12 +193,17 @@ export default function App() {
       (signedInUser, accessToken) => {
         setUser(signedInUser);
         setToken(accessToken);
+        const saved = loadSavedConnection(signedInUser.uid);
+        setConnection(saved);
+        setViewMode(saved ? 'encode' : 'setup');
         setNeedsAuth(false);
         setIsCheckingAuth(false);
       },
       () => {
         setUser(null);
         setToken(null);
+        setConnection(null);
+        setMatrix(null);
         setNeedsAuth(true);
         setIsCheckingAuth(false);
       }
@@ -200,7 +211,7 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  // Automatically load saved sheet connection right after signing in (opens straight to Encode)
+  // Automatically load this Google user's saved sheet right after signing in
   useEffect(() => {
     if (token && !needsAuth && connection && !matrix && !isLoadingSheet) {
       loadMatrix(token, connection.spreadsheetId, connection.sheetTitle, 'encode');
@@ -213,15 +224,20 @@ export default function App() {
     try {
       const result = await googleSignIn();
       if (result) {
+        const userSavedConn = loadSavedConnection(result.user.uid);
         setToken(result.accessToken);
         setUser(result.user);
+        setConnection(userSavedConn);
+        setMatrix(null);
+        setPendingEdits({});
         setNeedsAuth(false);
-        if (connection) {
+        if (userSavedConn) {
           await loadMatrix(
             result.accessToken,
-            connection.spreadsheetId,
-            connection.sheetTitle,
-            'encode'
+            userSavedConn.spreadsheetId,
+            userSavedConn.sheetTitle,
+            'encode',
+            result.user.uid
           );
         } else {
           setViewMode('setup');
@@ -238,10 +254,12 @@ export default function App() {
   const handleLogout = async () => {
     await logout();
     setMatrix(null);
+    setConnection(null);
     setPendingEdits({});
     setNotice(null);
     setToken(null);
     setUser(null);
+    setViewMode('setup');
     setNeedsAuth(true);
   };
 

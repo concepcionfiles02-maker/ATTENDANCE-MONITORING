@@ -30,9 +30,7 @@ jobs:
         run: npm install --legacy-peer-deps
 
       - name: Build for GitHub Pages
-        env:
-          GITHUB_PAGES: 'true'
-        run: npm run build
+        run: npx vite build --base=/ATTENDANCE-MONITORING/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
