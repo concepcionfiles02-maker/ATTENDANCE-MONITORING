@@ -132,14 +132,31 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
     }
 
     if (matchingDateColumns.length > 0) {
+      // 1) Reuse a column on this date that already has the SAME gathering
       const withSameGathering = matchingDateColumns.find((d) =>
         matrix.members.some((m) => {
           const entry = m.entries[String(d.colIndex)];
           return entry && normalizeTextKey(entry.gathering) === effectiveGathering;
         })
       );
-      const chosen = withSameGathering ?? matchingDateColumns[matchingDateColumns.length - 1];
-      return { colIndex: chosen.colIndex, shouldCreate: false, existingCol: chosen };
+      if (withSameGathering) {
+        return { colIndex: withSameGathering.colIndex, shouldCreate: false, existingCol: withSameGathering };
+      }
+
+      // 2) Reuse an empty column on this date (no gathering encoded yet)
+      const emptySameDate = matchingDateColumns.find((d) =>
+        !matrix.members.some((m) => {
+          const entry = m.entries[String(d.colIndex)];
+          return entry && (entry.gathering.trim() || entry.via.trim());
+        })
+      );
+      if (emptySameDate) {
+        return { colIndex: emptySameDate.colIndex, shouldCreate: false, existingCol: emptySameDate };
+      }
+
+      // 3) All existing columns for this date hold a DIFFERENT gathering (e.g. WS vs TG)
+      //    -> Automatically create a NEW separate column so records NEVER conflict or overwrite!
+      return { colIndex: nextColIndex, shouldCreate: true, existingCol: null };
     }
 
     return { colIndex: nextColIndex, shouldCreate: true, existingCol: null };
@@ -474,10 +491,16 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
               </div>
             </div>
 
-            {matchingDateColumns.length === 1 && (
+            {matchingDateColumns.length > 0 && targetColumnInfo.shouldCreate && (
+              <div className="mt-4 rounded-lg border border-[#D9C077] bg-[#FBF4DF] px-3.5 py-2.5 text-xs text-[#5C4305]">
+                May ibang gathering na sa <span className="font-mono font-semibold">{effectiveDateLabel}</span>. Automatic gagawa ng <span className="font-semibold text-[#0B2545]">hiwalay na column</span> para sa <span className="font-mono font-semibold">{effectiveGathering || 'gathering na ito'}</span> para walang conflict at walang mabubura!
+              </div>
+            )}
+
+            {matchingDateColumns.length === 1 && !targetColumnInfo.shouldCreate && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-600">
                 <span>
-                  May existing column na sa petsang <span className="font-mono font-semibold">{effectiveDateLabel}</span>.
+                  I-a-add sa existing <span className="font-mono font-semibold">{effectiveGathering}</span> column ng <span className="font-mono font-semibold">{effectiveDateLabel}</span> (naka-on ang duplicate block).
                 </span>
                 <button
                   type="button"
@@ -485,8 +508,8 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
                   className="font-semibold text-[#133A6E] hover:underline"
                 >
                   {columnChoice === 'NEW'
-                    ? 'Use existing date column'
-                    : '+ Separate column for this gathering'}
+                    ? 'Use existing column'
+                    : '+ Separate column'}
                 </button>
               </div>
             )}

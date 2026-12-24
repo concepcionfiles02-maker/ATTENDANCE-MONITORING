@@ -151,8 +151,8 @@ export const SummaryView: React.FC<SummaryViewProps> = ({ matrix }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {stats.perDate.map((row) => (
-                <tr key={row.label} className="hover:bg-slate-50/70">
+              {stats.perDate.map((row, rowIdx) => (
+                <tr key={`${row.label}-${rowIdx}`} className="hover:bg-slate-50/70">
                   <td className="whitespace-nowrap px-5 py-2.5 font-mono font-semibold text-[#0B2545]">
                     {row.label}
                   </td>
