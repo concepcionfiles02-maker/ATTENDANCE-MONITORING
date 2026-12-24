@@ -91,6 +91,10 @@ export function normalizeTextKey(value: string): string {
   return value.trim().replace(/\s+/g, ' ').toUpperCase();
 }
 
+export function compareNamesAlpha(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+}
+
 export function getViaStyleClass(value: string): string {
   const upper = value.trim().toUpperCase();
   if (!upper) return 'text-slate-400';

@@ -39,6 +39,7 @@ import {
   DateColumn,
   MemberRow,
   PendingEdit,
+  compareNamesAlpha,
   normalizeTextKey,
 } from './types/attendance';
 import { SignedOutLanding } from './components/SignedOutLanding';
@@ -306,8 +307,10 @@ export default function App() {
   const filteredMembers = useMemo(() => {
     if (!matrix) return [];
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return matrix.members;
-    return matrix.members.filter((m) => m.name.toLowerCase().includes(q));
+    const list = q
+      ? matrix.members.filter((m) => m.name.toLowerCase().includes(q))
+      : [...matrix.members];
+    return list.sort((a, b) => compareNamesAlpha(a.name, b.name));
   }, [matrix, searchQuery]);
 
   const visibleDates = useMemo(() => {

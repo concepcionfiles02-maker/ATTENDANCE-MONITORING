@@ -1,6 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, Check, Search, Trash2, UserPlus } from 'lucide-react';
-import { AttendanceMatrix, MemberRow, normalizeTextKey } from '../types/attendance';
+import {
+  AttendanceMatrix,
+  MemberRow,
+  compareNamesAlpha,
+  normalizeTextKey,
+} from '../types/attendance';
 
 interface MasterlistViewProps {
   matrix: AttendanceMatrix;
@@ -48,8 +53,10 @@ export const MasterlistView: React.FC<MasterlistViewProps> = ({
 
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return matrix.members;
-    return matrix.members.filter((m) => m.name.toLowerCase().includes(q));
+    const list = q
+      ? matrix.members.filter((m) => m.name.toLowerCase().includes(q))
+      : [...matrix.members];
+    return list.sort((a, b) => compareNamesAlpha(a.name, b.name));
   }, [matrix.members, searchQuery]);
 
   const countMemberAttendance = (member: MemberRow) => {
@@ -130,7 +137,7 @@ export const MasterlistView: React.FC<MasterlistViewProps> = ({
           <div>
             <h2 className="text-base font-bold text-[#0B2545]">Masterlist of Names</h2>
             <p className="font-mono text-xs tabular-nums text-slate-500">
-              {matrix.members.length} registered name(s)
+              {matrix.members.length} registered name(s) · Auto A–Z
             </p>
           </div>
           <div className="relative w-full max-w-xs">

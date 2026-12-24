@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight, Copy, Plus, Search } from 'lucide-rea
 import {
   AttendanceMatrix,
   DEFAULT_GATHERING_PRESETS,
+  compareNamesAlpha,
   getViaStyleClass,
   normalizeTextKey,
 } from '../types/attendance';
@@ -67,6 +68,7 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
         });
       } else {
         byGathering.forEach((attendees, gLabel) => {
+          attendees.sort((a, b) => compareNamesAlpha(a.name, b.name));
           const viaCounts: Record<string, number> = {};
           for (const a of attendees) {
             if (a.via && a.via !== '—') {

@@ -18,6 +18,7 @@ import {
   DEFAULT_GATHERING_PRESETS,
   DEFAULT_VIA_PRESETS,
   MemberRow,
+  compareNamesAlpha,
   getViaStyleClass,
   normalizeTextKey,
 } from '../types/attendance';
@@ -194,8 +195,10 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
 
   const filteredMembers = useMemo(() => {
     const q = memberSearch.trim().toLowerCase();
-    if (!q) return matrix.members;
-    return matrix.members.filter((m) => m.name.toLowerCase().includes(q));
+    const list = q
+      ? matrix.members.filter((m) => m.name.toLowerCase().includes(q))
+      : [...matrix.members];
+    return list.sort((a, b) => compareNamesAlpha(a.name, b.name));
   }, [matrix.members, memberSearch]);
 
   const getExistingEntryForTarget = (member: MemberRow) => {
@@ -258,7 +261,7 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
       list.push({ name: m.name, gathering: g || effectiveGathering || '—', via: v || '—' });
     }
 
-    return list;
+    return list.sort((a, b) => compareNamesAlpha(a.name, b.name));
   }, [matrix.members, targetColumnInfo.existingCol, effectiveGathering]);
 
   const handleQuickAddSubmit = (e: React.FormEvent) => {
