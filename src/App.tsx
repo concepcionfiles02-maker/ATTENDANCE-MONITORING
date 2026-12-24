@@ -243,9 +243,23 @@ export default function App() {
           setViewMode('setup');
         }
       }
-    } catch (err) {
+    } catch (err: unknown) {
       console.error('Login failed:', err);
-      setAuthNotice('Sign-in was cancelled or blocked. Please allow pop-ups and try again.');
+      const code = (err as { code?: string })?.code ?? '';
+      const msg = err instanceof Error ? err.message : '';
+      if (code === 'auth/unauthorized-domain') {
+        setAuthNotice(
+          `Hindi pa naka-allow ang domain na ito (${window.location.hostname}) sa Firebase Authentication → Settings → Authorized domains.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthNotice('Na-block ng browser ang pop-up window. I-allow ang pop-ups sa site na ito at subukan ulit.');
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthNotice('Sinara ang Google Sign-In window bago matapos. Subukan ulit.');
+      } else if (code) {
+        setAuthNotice(`Google Sign-In error (${code}): ${msg}`);
+      } else {
+        setAuthNotice(msg || 'Sign-in was cancelled or blocked. Please allow pop-ups and try again.');
+      }
     } finally {
       setIsLoggingIn(false);
     }

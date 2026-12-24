@@ -57,10 +57,22 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
   const [dateLabel, setDateLabel] = useState(
     initialDateLabel || formatDateHeader(todayIso)
   );
-  const [gathering, setGathering] = useState(initialGathering || 'PM');
-  const [customGathering, setCustomGathering] = useState('');
-  const [via, setVia] = useState('LOKAL');
-  const [customVia, setCustomVia] = useState('');
+  const [showDateEdit, setShowDateEdit] = useState(false);
+
+  // Clean Dropdown-only state with OTHER box
+  const [gatheringChoice, setGatheringChoice] = useState(() => {
+    if (!initialGathering) return 'PM';
+    const upper = normalizeTextKey(initialGathering);
+    return DEFAULT_GATHERING_PRESETS.includes(upper) ? upper : 'OTHER';
+  });
+  const [otherGathering, setOtherGathering] = useState(() => {
+    if (!initialGathering) return '';
+    const upper = normalizeTextKey(initialGathering);
+    return DEFAULT_GATHERING_PRESETS.includes(upper) ? '' : upper;
+  });
+
+  const [viaChoice, setViaChoice] = useState('LOKAL');
+  const [otherViaDetails, setOtherViaDetails] = useState('');
 
   // Column selection strategy if same date already exists in sheet
   const [columnChoice, setColumnChoice] = useState<string>('AUTO');
@@ -74,10 +86,25 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
   const [selectedRowIndices, setSelectedRowIndices] = useState<number[]>([]);
   const [skipDuplicates, setSkipDuplicates] = useState(true);
 
-  const effectiveGathering = normalizeTextKey(
-    customGathering.trim() ? customGathering : gathering
-  );
-  const effectiveVia = normalizeTextKey(customVia.trim() ? customVia : via);
+  const effectiveGathering = useMemo(() => {
+    if (gatheringChoice === 'OTHER') {
+      return normalizeTextKey(otherGathering);
+    }
+    return normalizeTextKey(gatheringChoice);
+  }, [gatheringChoice, otherGathering]);
+
+  const effectiveVia = useMemo(() => {
+    const details = normalizeTextKey(otherViaDetails);
+    if (viaChoice === 'OTHER') {
+      return details;
+    }
+    if (viaChoice === 'OTHER LOKAL') {
+      return details ? `OTHER LOKAL - ${details}` : 'OTHER LOKAL';
+    }
+    return normalizeTextKey(viaChoice);
+  }, [viaChoice, otherViaDetails]);
+
+  const needsViaDetailBox = viaChoice === 'OTHER LOKAL' || viaChoice === 'OTHER';
   const effectiveDateLabel = normalizeTextKey(dateLabel);
 
   const matchingDateColumns = useMemo(() => {
@@ -198,18 +225,11 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
     return { toWrite, duplicateNames };
   }, [selectedMembers, skipDuplicates, targetColumnInfo.existingCol]);
 
-  const currentSessionSummary = useMemo(() => {
-    if (!targetColumnInfo.existingCol) {
-      return {
-        total: 0,
-        byVia: {} as Record<string, number>,
-        byGathering: {} as Record<string, number>,
-      };
-    }
+  // Live Review list for the current Gathering & Date (Gathering at top -> Name + Via list below)
+  const currentReviewAttendees = useMemo(() => {
+    if (!targetColumnInfo.existingCol) return [];
     const colKey = String(targetColumnInfo.existingCol.colIndex);
-    const byVia: Record<string, number> = {};
-    const byGathering: Record<string, number> = {};
-    let total = 0;
+    const list: Array<{ name: string; gathering: string; via: string }> = [];
 
     for (const m of matrix.members) {
       const entry = m.entries[colKey];
@@ -217,13 +237,12 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
       const g = normalizeTextKey(entry.gathering);
       const v = normalizeTextKey(entry.via);
       if (!g && !v) continue;
-      total++;
-      if (g) byGathering[g] = (byGathering[g] ?? 0) + 1;
-      if (v) byVia[v] = (byVia[v] ?? 0) + 1;
+      if (effectiveGathering && g && g !== effectiveGathering) continue;
+      list.push({ name: m.name, gathering: g || effectiveGathering || '—', via: v || '—' });
     }
 
-    return { total, byVia, byGathering };
-  }, [matrix.members, targetColumnInfo.existingCol]);
+    return list;
+  }, [matrix.members, targetColumnInfo.existingCol, effectiveGathering]);
 
   const handleQuickAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -251,16 +270,15 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Helpful non-blocking banner if tab is currently blank */}
       {matrix.needsInitialization && (
         <div className="flex flex-col gap-3 rounded-xl border border-[#D9C077] bg-[#FBF4DF] px-5 py-3.5 text-xs text-[#5C4305] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <span className="font-semibold text-[#0B2545]">
               Blank tab detected (&ldquo;{matrix.sheetTitle}&rdquo;):
             </span>{' '}
-            Kapag nag-save ka ng pangalan sa Masterlist, automatic naming ise-setup ang{' '}
+            Kapag nag-save ka ng pangalan sa Masterlist, automatic na ilalagay ang{' '}
             <span className="font-mono font-semibold">NAME | DATE | GATHERING | VIA</span> headers
-            sa Google Sheet mo. Pwede mo ring i-initialize agad ngayon.
+            sa Google Sheet mo.
           </div>
           <button
             type="button"
@@ -273,33 +291,38 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* LEFT: Main Encode Form (Date Auto, Gathering Select/Buttons, Via Select/Buttons, View List Multi-Select) */}
-        <div className="space-y-5 lg:col-span-8">
+        {/* LEFT: Clean Encode Form (Date Auto + Dropdowns + View List) */}
+        <div className="space-y-5 lg:col-span-7">
           <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+            {/* Compact Auto-Date Header */}
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <h1 className="text-lg font-bold tracking-tight text-[#0B2545]">
                   Encode Attendance
                 </h1>
-                <p className="text-xs text-slate-500">
-                  Pumili ng Petsa, Gathering, at Via, tapos i-click ang{' '}
-                  <span className="font-semibold text-[#0B2545]">View List</span> para mag-select
-                  ng maraming pangalan nang hindi na nagta-type.
-                </p>
+                <div className="mt-1 flex items-center gap-2 text-xs text-slate-600">
+                  <CalendarDays className="h-3.5 w-3.5 text-[#C9971C]" />
+                  <span className="font-mono font-semibold text-[#0B2545]">
+                    {effectiveDateLabel}
+                  </span>
+                  <span className="text-slate-400">· Auto Date</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowDateEdit((prev) => !prev)}
+                    className="ml-1 font-medium text-[#133A6E] hover:underline"
+                  >
+                    {showDateEdit ? 'Done' : 'Change'}
+                  </button>
+                </div>
               </div>
-              <span className="font-mono text-xs font-semibold text-[#8A6407]">
-                {effectiveDateLabel}
-              </span>
             </div>
 
-            <div className="space-y-6">
-              {/* 01. Date Auto */}
-              <div>
-                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#0B2545]">
-                  <CalendarDays className="h-3.5 w-3.5 text-[#C9971C]" />
-                  01. Date (Auto)
-                </label>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {showDateEdit && (
+              <div className="mb-5 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                    Pick Date
+                  </label>
                   <input
                     type="date"
                     value={dateIso}
@@ -311,8 +334,13 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
                         setColumnChoice('AUTO');
                       }
                     }}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#133A6E] focus:ring-2 focus:ring-[#133A6E]/15"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#133A6E]"
                   />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                    Date Header Text
+                  </label>
                   <input
                     type="text"
                     value={dateLabel}
@@ -320,186 +348,173 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
                       setDateLabel(e.target.value);
                       setColumnChoice('AUTO');
                     }}
-                    placeholder="DECEMBER 24, 2026"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm uppercase text-[#0B2545] outline-none focus:border-[#133A6E] focus:ring-2 focus:ring-[#133A6E]/15"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm uppercase text-[#0B2545] outline-none focus:border-[#133A6E]"
                   />
                 </div>
+              </div>
+            )}
 
-                {matchingDateColumns.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-[#E6D39A] bg-[#FBF4DF]/65 px-3 py-2 text-xs text-[#6B4E04]">
-                    <span className="font-medium">May column na para sa petsang ito:</span>
-                    <select
-                      value={columnChoice}
-                      onChange={(e) => setColumnChoice(e.target.value)}
-                      className="rounded border border-[#D4B55E] bg-white px-2 py-1 font-mono text-xs text-[#0B2545] outline-none"
+            {matchingDateColumns.length > 1 && (
+              <div className="mb-5 flex flex-wrap items-center gap-2 rounded-lg border border-[#E6D39A] bg-[#FBF4DF]/65 px-3 py-2 text-xs text-[#6B4E04]">
+                <span className="font-medium">Multiple columns for this date:</span>
+                <select
+                  value={columnChoice}
+                  onChange={(e) => setColumnChoice(e.target.value)}
+                  className="rounded border border-[#D4B55E] bg-white px-2 py-1 font-mono text-xs text-[#0B2545] outline-none"
+                >
+                  <option value="AUTO">Auto-match gathering column</option>
+                  {matchingDateColumns.map((col, idx) => (
+                    <option key={col.colIndex} value={String(col.colIndex)}>
+                      Column #{idx + 1}: {col.label}
+                    </option>
+                  ))}
+                  <option value="NEW">+ New separate column</option>
+                </select>
+              </div>
+            )}
+
+            {/* CLEAN DROPDOWN-ONLY GATHERING & VIA */}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              {/* Gathering Dropdown */}
+              <div>
+                <label
+                  htmlFor="gathering-dropdown"
+                  className="mb-1.5 block text-xs font-semibold text-[#0B2545]"
+                >
+                  Gathering
+                </label>
+                <select
+                  id="gathering-dropdown"
+                  value={gatheringChoice}
+                  onChange={(e) => {
+                    setGatheringChoice(e.target.value);
+                    if (e.target.value !== 'OTHER') setOtherGathering('');
+                  }}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm font-semibold text-[#0B2545] outline-none transition-colors focus:border-[#133A6E] focus:ring-2 focus:ring-[#133A6E]/15"
+                >
+                  {DEFAULT_GATHERING_PRESETS.map((preset) => (
+                    <option key={preset} value={preset}>
+                      {preset}
+                    </option>
+                  ))}
+                  <option value="OTHER">OTHER (Specify)</option>
+                </select>
+
+                {gatheringChoice === 'OTHER' && (
+                  <div className="mt-2.5">
+                    <label
+                      htmlFor="other-gathering-input"
+                      className="mb-1 block text-[11px] font-medium text-slate-600"
                     >
-                      <option value="AUTO">
-                        Use existing column ({matchingDateColumns[matchingDateColumns.length - 1].label})
-                      </option>
-                      {matchingDateColumns.map((col, idx) => (
-                        <option key={col.colIndex} value={String(col.colIndex)}>
-                          Existing Col #{idx + 1}: {col.label}
-                        </option>
-                      ))}
-                      <option value="NEW">+ Add new separate column for same date</option>
-                    </select>
+                      Ilagay kung anong pagkakatipon
+                    </label>
+                    <input
+                      id="other-gathering-input"
+                      type="text"
+                      value={otherGathering}
+                      onChange={(e) => setOtherGathering(e.target.value)}
+                      placeholder="e.g. MASS INDOCTRINATION"
+                      className="w-full rounded-lg border border-[#C9971C] bg-[#FBF4DF]/35 px-3 py-2 font-mono text-sm uppercase text-[#0B2545] outline-none focus:border-[#0B2545] focus:bg-white"
+                    />
                   </div>
                 )}
               </div>
 
-              {/* 02. Gathering (BOTH Select Dropdown + Button Grid) */}
+              {/* Via Dropdown */}
               <div>
-                <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <label
-                    htmlFor="gathering-select"
-                    className="block text-xs font-semibold text-[#0B2545]"
-                  >
-                    02. Gathering (Select or Click Button)
-                  </label>
-                  <select
-                    id="gathering-select"
-                    value={customGathering.trim() ? '__CUSTOM__' : gathering}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val !== '__CUSTOM__') {
-                        setGathering(val);
-                        setCustomGathering('');
+                <label
+                  htmlFor="via-dropdown"
+                  className="mb-1.5 block text-xs font-semibold text-[#0B2545]"
+                >
+                  Via
+                </label>
+                <select
+                  id="via-dropdown"
+                  value={viaChoice}
+                  onChange={(e) => {
+                    setViaChoice(e.target.value);
+                    if (e.target.value !== 'OTHER' && e.target.value !== 'OTHER LOKAL') {
+                      setOtherViaDetails('');
+                    }
+                  }}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm font-semibold text-[#0B2545] outline-none transition-colors focus:border-[#C9971C] focus:ring-2 focus:ring-[#C9971C]/20"
+                >
+                  {DEFAULT_VIA_PRESETS.map((preset) => (
+                    <option key={preset} value={preset}>
+                      {preset}
+                    </option>
+                  ))}
+                  <option value="OTHER">OTHER (Specify)</option>
+                </select>
+
+                {needsViaDetailBox && (
+                  <div className="mt-2.5">
+                    <label
+                      htmlFor="other-via-input"
+                      className="mb-1 block text-[11px] font-medium text-slate-600"
+                    >
+                      {viaChoice === 'OTHER LOKAL'
+                        ? 'Saan lokal umattend? (optional)'
+                        : 'Indicate kung saan umattend'}
+                    </label>
+                    <input
+                      id="other-via-input"
+                      type="text"
+                      value={otherViaDetails}
+                      onChange={(e) => setOtherViaDetails(e.target.value)}
+                      placeholder={
+                        viaChoice === 'OTHER LOKAL'
+                          ? 'e.g. LOKAL NG QUEZON AVE'
+                          : 'e.g. HOUSE / COORDINATOR'
                       }
-                    }}
-                    className="w-full rounded-lg border border-[#133A6E]/40 bg-white px-3 py-1.5 font-mono text-xs font-semibold text-[#0B2545] outline-none focus:border-[#133A6E] sm:w-56"
-                  >
-                    {DEFAULT_GATHERING_PRESETS.map((preset) => (
-                      <option key={preset} value={preset}>
-                        {preset}
-                      </option>
-                    ))}
-                    {customGathering.trim() && (
-                      <option value="__CUSTOM__">Custom: {effectiveGathering}</option>
-                    )}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {DEFAULT_GATHERING_PRESETS.map((preset) => {
-                    const active = !customGathering.trim() && gathering === preset;
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => {
-                          setGathering(preset);
-                          setCustomGathering('');
-                        }}
-                        className={`whitespace-nowrap rounded-lg border px-3 py-2.5 font-mono text-xs font-semibold transition-all ${
-                          active
-                            ? 'border-[#0B2545] bg-[#0B2545] text-[#F5D67B] shadow-sm'
-                            : 'border-slate-200 bg-slate-50/70 text-[#0B2545] hover:border-[#133A6E] hover:bg-[#EBF1FA]'
-                        }`}
-                      >
-                        {preset}
-                      </button>
-                    );
-                  })}
-                </div>
-                <input
-                  type="text"
-                  value={customGathering}
-                  onChange={(e) => setCustomGathering(e.target.value)}
-                  placeholder="Optional: type custom gathering..."
-                  className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono text-xs uppercase text-slate-900 outline-none focus:border-[#133A6E] focus:bg-white"
-                />
-              </div>
-
-              {/* 03. Via (BOTH Select Dropdown + Button Grid) */}
-              <div>
-                <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <label
-                    htmlFor="via-select"
-                    className="block text-xs font-semibold text-[#0B2545]"
-                  >
-                    03. Via (Select or Click Button)
-                  </label>
-                  <select
-                    id="via-select"
-                    value={customVia.trim() ? '__CUSTOM__' : via}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val !== '__CUSTOM__') {
-                        setVia(val);
-                        setCustomVia('');
-                      }
-                    }}
-                    className="w-full rounded-lg border border-[#C9971C]/60 bg-white px-3 py-1.5 font-mono text-xs font-semibold text-[#0B2545] outline-none focus:border-[#C9971C] sm:w-56"
-                  >
-                    {DEFAULT_VIA_PRESETS.map((preset) => (
-                      <option key={preset} value={preset}>
-                        {preset}
-                      </option>
-                    ))}
-                    {customVia.trim() && (
-                      <option value="__CUSTOM__">Custom: {effectiveVia}</option>
-                    )}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {DEFAULT_VIA_PRESETS.map((preset) => {
-                    const active = !customVia.trim() && via === preset;
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => {
-                          setVia(preset);
-                          setCustomVia('');
-                        }}
-                        className={`whitespace-nowrap rounded-lg border px-3 py-2.5 font-mono text-xs font-semibold transition-all ${
-                          active
-                            ? 'border-[#C9971C] bg-[#C9971C] text-[#0B2545] shadow-sm'
-                            : 'border-slate-200 bg-slate-50/70 text-[#0B2545] hover:border-[#C9971C] hover:bg-[#FBF4DF]'
-                        }`}
-                      >
-                        {preset}
-                      </button>
-                    );
-                  })}
-                </div>
-                <input
-                  type="text"
-                  value={customVia}
-                  onChange={(e) => setCustomVia(e.target.value)}
-                  placeholder="Optional: type custom via..."
-                  className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono text-xs uppercase text-slate-900 outline-none focus:border-[#133A6E] focus:bg-white"
-                />
+                      className="w-full rounded-lg border border-[#C9971C] bg-[#FBF4DF]/35 px-3 py-2 font-mono text-sm uppercase text-[#0B2545] outline-none focus:border-[#0B2545] focus:bg-white"
+                    />
+                  </div>
+                )}
               </div>
             </div>
+
+            {matchingDateColumns.length === 1 && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-600">
+                <span>
+                  May existing column na sa petsang <span className="font-mono font-semibold">{effectiveDateLabel}</span>.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setColumnChoice(columnChoice === 'NEW' ? 'AUTO' : 'NEW')}
+                  className="font-semibold text-[#133A6E] hover:underline"
+                >
+                  {columnChoice === 'NEW'
+                    ? 'Use existing date column'
+                    : '+ Separate column for this gathering'}
+                </button>
+              </div>
+            )}
           </section>
 
-          {/* 04. Names Selection Section with Prominent VIEW LIST Button + Selected Summary */}
+          {/* Select Names from Masterlist + Prominent VIEW LIST Button */}
           <section className="rounded-xl border border-slate-200 bg-white">
             <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="flex items-center gap-2 text-sm font-bold text-[#0B2545]">
                   <Users className="h-4 w-4 text-[#C9971C]" />
-                  04. Select Names from Masterlist
+                  Select Names (Masterlist)
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  I-click ang <span className="font-semibold text-[#0B2545]">View List</span> para
-                  mag-select nang maramihan mula sa Masterlist—no need to type ulit!
+                  Mag-check ng isa o maramihan—no need to type ulit.
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => setShowViewListModal(true)}
-                className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#133A6E] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#0B2545]"
+                className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#133A6E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0B2545]"
               >
                 <ListChecks className="h-4 w-4 text-[#F5D67B]" />
                 View List ({matrix.members.length})
               </button>
             </div>
 
-            {/* Inline Quick Search + Multi-Select Controls */}
             <div className="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative w-full max-w-xs">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -541,12 +556,11 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
               </div>
             </div>
 
-            {/* Inline checklist so users can check directly OR use View List modal */}
-            <div className="max-h-[260px] divide-y divide-slate-100 overflow-y-auto">
+            <div className="max-h-[250px] divide-y divide-slate-100 overflow-y-auto">
               {filteredMembers.length === 0 ? (
                 <div className="px-5 py-10 text-center text-sm text-slate-500">
                   {matrix.members.length === 0
-                    ? 'Wala pang pangalan sa Masterlist. Mag-add sa "Add Names to Masterlist" box sa kanan—pag na-save, lalabas na agad dito at sa View List!'
+                    ? 'Wala pang pangalan sa Masterlist. Mag-add sa kanan para lumabas agad dito at sa View List.'
                     : 'Walang tugmang pangalan.'}
                 </div>
               ) : (
@@ -579,7 +593,7 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
                             existing.via
                           )}`}
                         >
-                          Encoded: {existing.gathering || '—'} · {existing.via || '—'}
+                          {existing.gathering || '—'} · {existing.via || '—'}
                         </span>
                       ) : (
                         <span className="shrink-0 font-mono text-[11px] text-slate-400">
@@ -592,15 +606,14 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
               )}
             </div>
 
-            {/* Submit Bar */}
             <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-xs text-slate-600">
                 <span className="font-mono font-semibold tabular-nums text-[#0B2545]">
                   {selectionBreakdown.toWrite.length}
                 </span>{' '}
-                name(s) ready to save as{' '}
+                selected →{' '}
                 <span className="font-mono font-semibold text-[#0B2545]">
-                  {effectiveGathering} · {effectiveVia}
+                  {effectiveGathering || '—'} · {effectiveVia || '—'}
                 </span>
                 {selectionBreakdown.duplicateNames.length > 0 && (
                   <span className="ml-2 text-[#8A6407]">
@@ -621,14 +634,74 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
                 className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#0B2545] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#133A6E] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Send className="h-4 w-4 text-[#E6BA48]" />
-                Save Attendance to Sheet
+                Save Attendance
               </button>
             </div>
           </section>
         </div>
 
-        {/* RIGHT: Add Names to Masterlist + Live Session Preview */}
-        <aside className="space-y-5 lg:col-span-4">
+        {/* RIGHT: Add Names to Masterlist + Live Gathering Review (Gathering ON TOP -> Name | Via BELOW) */}
+        <aside className="space-y-5 lg:col-span-5">
+          {/* Quick Review Card: Exact GATHERING : PM | DECEMBER 24, 2026 -> JAYVEE REYES | LOKAL */}
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="border-b-2 border-[#C9971C] bg-[#0B2545] px-5 py-3.5 text-white">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-mono text-xs font-bold leading-snug tracking-wide text-white sm:text-sm">
+                    <span className="text-[#F5D67B]">GATHERING :</span> {effectiveGathering || '—'}{' '}
+                    <span className="text-[#F5D67B]/70">|</span> {effectiveDateLabel}
+                  </p>
+                </div>
+                <div className="shrink-0 text-right font-mono text-xs text-slate-200">
+                  TOTAL: <strong className="text-sm text-[#F5D67B]">{currentReviewAttendees.length}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="max-h-[300px] divide-y divide-slate-100 overflow-y-auto px-5 py-1.5">
+              {currentReviewAttendees.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-500">
+                  Wala pang na-encode para sa{' '}
+                  <span className="font-mono font-semibold text-[#0B2545]">
+                    {effectiveGathering || '—'}
+                  </span>{' '}
+                  sa petsang ito.
+                </div>
+              ) : (
+                currentReviewAttendees.map((row, idx) => (
+                  <div
+                    key={`${row.name}-${idx}`}
+                    className="flex items-center gap-2 py-2 font-mono text-xs"
+                  >
+                    <span className="w-5 shrink-0 tabular-nums text-slate-400">
+                      {idx + 1}.
+                    </span>
+                    <span className="truncate font-semibold text-[#0B2545]">{row.name}</span>
+                    <span className="text-slate-300">|</span>
+                    <span
+                      className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold ${getViaStyleClass(
+                        row.via
+                      )}`}
+                    >
+                      {row.via}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="border-t border-slate-200 bg-slate-50 px-5 py-3">
+              <button
+                type="button"
+                onClick={onGoToPreview}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#133A6E] transition-colors hover:bg-[#EBF1FA]"
+              >
+                Tingnan Lahat ng Nakaraang Gathering →
+              </button>
+            </div>
+          </div>
+
+          {/* Add Names to Masterlist */}
           <form
             onSubmit={handleQuickAddSubmit}
             className="rounded-xl border border-slate-200 bg-white p-5"
@@ -640,25 +713,17 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
                   Add Names to Masterlist
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowViewListModal(true)}
-                className="text-xs font-semibold text-[#133A6E] hover:underline"
-              >
-                View List
-              </button>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Isang pangalan bawat linya. Pag na-save mo dito, automatic na papasok sa Masterlist at
-              makikita agad sa <span className="font-semibold text-[#0B2545]">View List</span>{' '}
-              button—no need to type na!
+              Isang pangalan bawat linya—pag na-save, lalabas agad sa{' '}
+              <span className="font-semibold text-[#0B2545]">View List</span> at walang duplicate.
             </p>
 
             <textarea
-              rows={5}
+              rows={4}
               value={quickNamesInput}
               onChange={(e) => setQuickNamesInput(e.target.value)}
-              placeholder={'JAYVEE REYES\nMARIA SANTOS\nJUAN DELA CRUZ'}
+              placeholder={'JAYVEE REYES\nMARIA SANTOS'}
               className="mt-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase text-slate-900 outline-none focus:border-[#133A6E] focus:ring-2 focus:ring-[#133A6E]/15"
             />
 
@@ -674,9 +739,7 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
                   <p className="flex items-start gap-1.5 font-medium text-[#8A6407]">
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span>
-                      {quickAddAnalysis.duplicates.length} duplicate blocked:{' '}
-                      {quickAddAnalysis.duplicates.slice(0, 3).join(', ')}
-                      {quickAddAnalysis.duplicates.length > 3 ? '...' : ''}
+                      {quickAddAnalysis.duplicates.length} duplicate blocked
                     </span>
                   </p>
                 )}
@@ -692,74 +755,10 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
               Save Name(s) to Masterlist
             </button>
           </form>
-
-          {/* Live Session Preview Card */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="border-b-2 border-[#C9971C] bg-[#0B2545] px-5 py-3.5 text-white">
-              <p className="text-[11px] font-medium text-[#F5D67B]">Current Session Preview</p>
-              <p className="mt-0.5 font-mono text-sm font-semibold">
-                {effectiveDateLabel || '—'}
-              </p>
-            </div>
-
-            <div className="space-y-4 p-5">
-              <div className="flex items-baseline justify-between border-b border-slate-100 pb-3">
-                <span className="text-xs text-slate-600">Total Dumalo (Logged)</span>
-                <span className="font-mono text-2xl font-bold tabular-nums text-[#0B2545]">
-                  {currentSessionSummary.total}
-                  <span className="ml-1 text-xs font-normal text-slate-400">
-                    / {matrix.members.length}
-                  </span>
-                </span>
-              </div>
-
-              <div>
-                <p className="mb-2 text-xs font-semibold text-slate-700">Breakdown by Via</p>
-                {Object.keys(currentSessionSummary.byVia).length === 0 ? (
-                  <p className="text-xs text-slate-400">Wala pang na-encode sa petsang ito.</p>
-                ) : (
-                  <dl className="space-y-1.5 text-xs">
-                    {Object.entries(currentSessionSummary.byVia).map(([label, count]) => (
-                      <div key={label} className="flex items-center justify-between">
-                        <dt className={`rounded px-2 py-0.5 font-mono ${getViaStyleClass(label)}`}>
-                          {label}
-                        </dt>
-                        <dd className="font-mono font-semibold tabular-nums text-[#0B2545]">
-                          {count}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-              </div>
-
-              {Object.keys(currentSessionSummary.byGathering).length > 0 && (
-                <div className="border-t border-slate-100 pt-3">
-                  <p className="mb-2 text-xs font-semibold text-slate-700">Gatherings Logged</p>
-                  <dl className="space-y-1 text-xs">
-                    {Object.entries(currentSessionSummary.byGathering).map(([g, count]) => (
-                      <div key={g} className="flex items-center justify-between font-mono">
-                        <dt className="text-slate-700">{g}</dt>
-                        <dd className="font-semibold tabular-nums text-[#0B2545]">{count}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={onGoToPreview}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-[#133A6E] transition-colors hover:bg-[#EBF1FA]"
-              >
-                View All Past Gatherings & Counts →
-              </button>
-            </div>
-          </div>
         </aside>
       </div>
 
-      {/* Prominent VIEW LIST Multi-Select Modal */}
+      {/* VIEW LIST Multi-Select Modal */}
       {showViewListModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
@@ -774,11 +773,7 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
                   Masterlist View List ({matrix.members.length} names)
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-200">
-                  Mag-check ng isa o maraming pangalan para i-encode bilang{' '}
-                  <span className="font-mono font-semibold text-white">
-                    {effectiveGathering} · {effectiveVia}
-                  </span>{' '}
-                  sa {effectiveDateLabel}
+                  {effectiveGathering || '—'} · {effectiveVia || '—'} · {effectiveDateLabel}
                 </p>
               </div>
               <button
@@ -825,8 +820,7 @@ export const EncodeView: React.FC<EncodeViewProps> = ({
             <div className="flex-1 divide-y divide-slate-100 overflow-y-auto">
               {filteredMembers.length === 0 ? (
                 <div className="px-6 py-12 text-center text-sm text-slate-500">
-                  Wala pang pangalan sa Masterlist. Mag-add muna sa &ldquo;Add Names to
-                  Masterlist&rdquo;.
+                  Wala pang pangalan sa Masterlist.
                 </div>
               ) : (
                 filteredMembers.map((member) => {

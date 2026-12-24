@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CalendarDays, ChevronDown, ChevronRight, Plus, Search } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Copy, Plus, Search } from 'lucide-react';
 import {
   AttendanceMatrix,
   DEFAULT_GATHERING_PRESETS,
@@ -21,10 +21,18 @@ interface SessionGroup {
   viaCounts: Record<string, number>;
 }
 
+function buildCopyText(session: SessionGroup): string {
+  const header = `GATHERING : ${session.gatheringLabel} | ${session.dateLabel}`;
+  const lines = session.attendees.map((a) => `${a.name} | ${a.via}`);
+  const footer = `TOTAL : ${session.attendees.length}`;
+  return [header, '', ...lines, '', footer].join('\n');
+}
+
 export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode }) => {
   const [gatheringFilter, setGatheringFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const sessions = useMemo<SessionGroup[]>(() => {
     const groups: SessionGroup[] = [];
@@ -80,6 +88,16 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
     return groups;
   }, [matrix]);
 
+  const allGatheringOptions = useMemo(() => {
+    const set = new Set<string>(DEFAULT_GATHERING_PRESETS);
+    for (const s of sessions) {
+      if (s.gatheringLabel && s.gatheringLabel !== 'NO ENTRIES YET') {
+        set.add(s.gatheringLabel);
+      }
+    }
+    return Array.from(set);
+  }, [sessions]);
+
   const filteredSessions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return sessions.filter((s) => {
@@ -98,15 +116,34 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
     [sessions]
   );
 
+  const toggleExpanded = (key: string, defaultOpen: boolean) => {
+    setExpandedKeys((prev) => ({
+      ...prev,
+      [key]: !(prev[key] ?? defaultOpen),
+    }));
+  };
+
+  const handleCopySession = async (session: SessionGroup) => {
+    try {
+      await navigator.clipboard.writeText(buildCopyText(session));
+      setCopiedKey(session.key);
+      window.setTimeout(() => {
+        setCopiedKey((prev) => (prev === session.key ? null : prev));
+      }, 2000);
+    } catch {
+      // Clipboard API fallback omitted silently
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-[#0B2545]">
-            Preview & Past Gatherings
+            Preview
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Balikan ang mga nakaraang input at makita ang total count ng dumalo bawat pagkakatipon.
+            Format: <span className="font-mono font-semibold text-[#0B2545]">GATHERING : PM | DECEMBER 24, 2026</span> tapos <span className="font-mono font-semibold text-[#0B2545]">NAME | VIA</span> sa ilalim.
           </p>
         </div>
 
@@ -125,7 +162,7 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search date, gathering, or name..."
+            placeholder="Search gathering, date, or name..."
             className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-[#133A6E] focus:bg-white"
           />
         </div>
@@ -141,7 +178,7 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
             className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-[#0B2545] outline-none focus:border-[#133A6E]"
           >
             <option value="ALL">All Gatherings</option>
-            {DEFAULT_GATHERING_PRESETS.map((g) => (
+            {allGatheringOptions.map((g) => (
               <option key={g} value={g}>
                 {g}
               </option>
@@ -150,71 +187,68 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
         </div>
       </div>
 
-      {/* Session List */}
+      {/* Exact Requested Preview Format */}
       {filteredSessions.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white px-6 py-16 text-center text-sm text-slate-500">
           Walang nakitang nakaraang pagkakatipon. Mag-encode muna sa tab na Encode.
         </div>
       ) : (
-        <div className="space-y-3">
-          {filteredSessions.map((session) => {
-            const isExpanded = expandedKey === session.key;
+        <div className="space-y-4">
+          {filteredSessions.map((session, sessionIdx) => {
+            const defaultOpen = sessionIdx === 0;
+            const isExpanded = expandedKeys[session.key] ?? defaultOpen;
+            const isCopied = copiedKey === session.key;
+
             return (
               <div
                 key={session.key}
                 className="overflow-hidden rounded-xl border border-slate-200 bg-white"
               >
-                <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                {/* Exact Top Line: GATHERING : PM | DECEMBER 24, 2026 */}
+                <div className="flex flex-col gap-3 border-b-2 border-[#C9971C] bg-[#0B2545] px-5 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between">
                   <button
                     type="button"
-                    onClick={() => setExpandedKey(isExpanded ? null : session.key)}
-                    className="flex flex-1 items-start gap-3 text-left"
+                    onClick={() => toggleExpanded(session.key, defaultOpen)}
+                    className="flex flex-1 items-center gap-2.5 text-left"
                   >
-                    <span className="mt-0.5 text-slate-400">
+                    <span className="text-[#F5D67B]">
                       {isExpanded ? (
-                        <ChevronDown className="h-4 w-4 text-[#0B2545]" />
+                        <ChevronDown className="h-4 w-4" />
                       ) : (
                         <ChevronRight className="h-4 w-4" />
                       )}
                     </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <CalendarDays className="h-3.5 w-3.5 text-[#C9971C]" />
-                        <span className="font-mono text-sm font-bold text-[#0B2545]">
-                          {session.dateLabel}
-                        </span>
-                        <span aria-hidden="true" className="text-slate-300">
-                          ·
-                        </span>
-                        <span className="font-mono text-xs font-semibold text-[#133A6E]">
-                          {session.gatheringLabel}
-                        </span>
-                      </div>
-
-                      {Object.keys(session.viaCounts).length > 0 && (
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                          {Object.entries(session.viaCounts).map(([v, count]) => (
-                            <span
-                              key={v}
-                              className={`rounded px-2 py-0.5 font-mono text-[11px] ${getViaStyleClass(
-                                v
-                              )}`}
-                            >
-                              {v}: {count}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    <span className="font-mono text-sm font-bold tracking-wide text-white sm:text-base">
+                      <span className="text-[#F5D67B]">GATHERING :</span> {session.gatheringLabel}{' '}
+                      <span className="text-[#F5D67B]/70">|</span> {session.dateLabel}
+                    </span>
                   </button>
 
-                  <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
-                    <div className="text-right">
-                      <p className="text-[11px] text-slate-500">Total Dumalo</p>
-                      <p className="font-mono text-xl font-bold tabular-nums text-[#0B2545]">
-                        {session.attendees.length}
-                      </p>
-                    </div>
+                  <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
+                    <span className="font-mono text-xs text-slate-200">
+                      TOTAL: <strong className="text-[#F5D67B]">{session.attendees.length}</strong>
+                    </span>
+
+                    {session.attendees.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopySession(session)}
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-[#F5D67B]" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5 text-[#F5D67B]" />
+                            Copy List
+                          </>
+                        )}
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() =>
@@ -225,7 +259,7 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
                             : undefined
                         )
                       }
-                      className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[#133A6E]/30 bg-[#EBF1FA] px-3 py-2 text-xs font-semibold text-[#0B2545] transition-colors hover:bg-[#DCE7F7]"
+                      className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[#C9971C] px-3 py-1.5 text-xs font-semibold text-[#0B2545] transition-colors hover:bg-[#DFAB2A]"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Encode More
@@ -233,49 +267,47 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
                   </div>
                 </div>
 
+                {/* VIA SUMMARY COUNTS */}
+                {Object.keys(session.viaCounts).length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2 text-xs">
+                    {Object.entries(session.viaCounts).map(([v, count]) => (
+                      <span
+                        key={v}
+                        className={`rounded px-2 py-0.5 font-mono text-[11px] ${getViaStyleClass(
+                          v
+                        )}`}
+                      >
+                        {v}: {count}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* EXACT LIST BELOW: JAYVEE REYES | LOKAL */}
                 {isExpanded && (
-                  <div className="border-t border-slate-200 bg-slate-50/70 px-5 py-3">
+                  <div className="divide-y divide-slate-100 px-5 py-2">
                     {session.attendees.length === 0 ? (
-                      <p className="py-2 text-xs text-slate-500">
+                      <p className="py-5 text-center text-xs text-slate-500">
                         Wala pang na-encode sa petsang ito.
                       </p>
                     ) : (
-                      <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white">
-                        <table className="w-full border-collapse text-left text-xs">
-                          <thead className="sticky top-0 bg-slate-100 text-slate-600">
-                            <tr>
-                              <th className="px-4 py-2 font-semibold">#</th>
-                              <th className="px-4 py-2 font-semibold">Name</th>
-                              <th className="px-4 py-2 font-semibold">Gathering</th>
-                              <th className="px-4 py-2 font-semibold">Via</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100">
-                            {session.attendees.map((a, idx) => (
-                              <tr key={`${a.name}-${idx}`}>
-                                <td className="px-4 py-2 font-mono tabular-nums text-slate-400">
-                                  {idx + 1}
-                                </td>
-                                <td className="px-4 py-2 font-medium text-slate-900">
-                                  {a.name}
-                                </td>
-                                <td className="px-4 py-2 font-mono text-slate-700">
-                                  {a.gathering}
-                                </td>
-                                <td className="px-4 py-2">
-                                  <span
-                                    className={`inline-block rounded px-2 py-0.5 font-mono text-[11px] ${getViaStyleClass(
-                                      a.via
-                                    )}`}
-                                  >
-                                    {a.via}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                      session.attendees.map((a, idx) => (
+                        <div
+                          key={`${a.name}-${idx}`}
+                          className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                        >
+                          <div className="flex min-w-0 items-center gap-2 font-mono text-xs sm:text-sm">
+                            <span className="w-6 shrink-0 tabular-nums text-slate-400">
+                              {idx + 1}.
+                            </span>
+                            <span className="font-semibold text-[#0B2545]">{a.name}</span>
+                            <span className="text-slate-300">|</span>
+                            <span className={`rounded px-2 py-0.5 text-xs font-semibold ${getViaStyleClass(a.via)}`}>
+                              {a.via}
+                            </span>
+                          </div>
+                        </div>
+                      ))
                     )}
                   </div>
                 )}

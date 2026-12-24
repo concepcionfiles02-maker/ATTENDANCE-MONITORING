@@ -33,7 +33,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({ matrix }) => {
         totalLogged++;
         if (g) gatherings[g] = (gatherings[g] ?? 0) + 1;
 
-        if (v === 'LOKAL' || v.includes('LOCAL')) {
+        if (v === 'LOKAL' || v === 'LOCAL') {
           lokal++;
           totalLokal++;
         } else if (v.includes('APALIT')) {
@@ -48,7 +48,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({ matrix }) => {
         } else if (v.includes('VIEWING')) {
           viewing++;
           totalViewing++;
-        } else if (v.includes('OTHER')) {
+        } else if (v) {
           otherLokal++;
           totalOtherLokal++;
         }
@@ -121,7 +121,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({ matrix }) => {
           </p>
         </div>
         <div className="px-4 py-3.5">
-          <p className="font-mono text-[11px] font-medium text-slate-500">OTHER LOKAL</p>
+          <p className="font-mono text-[11px] font-medium text-slate-500">OTHER / CUSTOM</p>
           <p className="mt-1 font-mono text-xl font-bold tabular-nums text-slate-700">
             {stats.totalOtherLokal}
           </p>
