@@ -482,7 +482,9 @@ export default function App() {
 
     setConfirmState({
       title: 'Create New Attendance Google Sheet?',
-      description: `Gagawa ng bagong Google Sheet na "${params.title}" (tab: "${params.tabTitle}") na may frozen NAME column at merged Date header.`,
+      description: matrix
+        ? `May active sheet ka na ("${matrix.spreadsheetTitle}"). Gagawa ito ng bago at hiwalay na Google Sheet na "${params.title}" (tab: "${params.tabTitle}") at iyon na ang magiging default mong sheet.`
+        : `Gagawa ng bagong Google Sheet na "${params.title}" (tab: "${params.tabTitle}") na may frozen NAME column at merged Date header.`,
       items: [
         `Spreadsheet: ${params.title}`,
         `Tab: ${params.tabTitle}`,
@@ -746,6 +748,17 @@ export default function App() {
         {viewMode === 'setup' ? (
           <SheetSetupPanel
             accessToken={token}
+            activeSheet={
+              matrix
+                ? {
+                    spreadsheetTitle: matrix.spreadsheetTitle,
+                    sheetTitle: matrix.sheetTitle,
+                    spreadsheetUrl: matrix.spreadsheetUrl,
+                    memberCount: matrix.members.length,
+                    dateCount: matrix.dates.length,
+                  }
+                : null
+            }
             onConnect={(spreadsheetId, sheetTitle) =>
               loadMatrix(token, spreadsheetId, sheetTitle, 'encode')
             }

@@ -143,7 +143,8 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
             Preview
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Format: <span className="font-mono font-semibold text-[#0B2545]">GATHERING : PM | DECEMBER 24, 2026</span> tapos <span className="font-mono font-semibold text-[#0B2545]">NAME | VIA</span> sa ilalim.
+            Attendance summary grouped by gathering and date, listed as{' '}
+            <span className="font-mono font-semibold text-[#0B2545]">NAME | VIA</span>.
           </p>
         </div>
 
