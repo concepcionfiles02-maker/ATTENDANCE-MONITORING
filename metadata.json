@@ -1,0 +1,6 @@
+{
+  "name": "Gathering Attendance",
+  "description": "Attendance monitoring web app connected directly to Google Sheets with a fixed NAME column and continuous horizontal DATE columns (GATHERING and VIA).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
