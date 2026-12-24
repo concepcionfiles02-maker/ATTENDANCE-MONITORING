@@ -95,6 +95,85 @@ export function compareNamesAlpha(a: string, b: string): number {
   return a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
 }
 
+const MONTH_INDEX_MAP: Record<string, number> = {
+  JAN: 0,
+  JANUARY: 0,
+  FEB: 1,
+  FEBRUARY: 1,
+  MAR: 2,
+  MARCH: 2,
+  APR: 3,
+  APRIL: 3,
+  MAY: 4,
+  JUN: 5,
+  JUNE: 5,
+  JUL: 6,
+  JULY: 6,
+  AUG: 7,
+  AUGUST: 7,
+  SEP: 8,
+  SEPT: 8,
+  SEPTEMBER: 8,
+  OCT: 9,
+  OCTOBER: 9,
+  NOV: 10,
+  NOVEMBER: 10,
+  DEC: 11,
+  DECEMBER: 11,
+};
+
+/** Parse date header labels like "DECEMBER 24, 2026", "DEC 24 2026", "2026-12-24", or "12/24/2026". */
+export function parseDateLabelTimestamp(label: string): number | null {
+  const clean = label.trim().toUpperCase().replace(/,(\S)/g, ', $1').replace(/\s+/g, ' ');
+  if (!clean) return null;
+
+  // ISO: YYYY-MM-DD
+  const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]) - 1;
+    const day = Number(isoMatch[3]);
+    const ts = Date.UTC(year, month, day);
+    return Number.isNaN(ts) ? null : ts;
+  }
+
+  // Month name: "DECEMBER 24, 2026" or "DEC 24 2026"
+  const textMatch = clean.match(/^([A-Z]+)\s+(\d{1,2})(?:,?\s+(\d{4}))$/);
+  if (textMatch) {
+    const monthIdx = MONTH_INDEX_MAP[textMatch[1]];
+    if (monthIdx !== undefined) {
+      const day = Number(textMatch[2]);
+      const year = Number(textMatch[3]);
+      return Date.UTC(year, monthIdx, day);
+    }
+  }
+
+  // Slash format: MM/DD/YYYY
+  const slashMatch = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if (slashMatch) {
+    const month = Number(slashMatch[1]) - 1;
+    const day = Number(slashMatch[2]);
+    let year = Number(slashMatch[3]);
+    if (year < 100) year += 2000;
+    return Date.UTC(year, month, day);
+  }
+
+  const parsed = Date.parse(clean);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+/** Sort date columns oldest -> newest (left -> right); tie-break by colIndex for same-date gatherings (e.g. WS then TG). */
+export function compareDateColumnsChrono(a: DateColumn, b: DateColumn): number {
+  const ta = parseDateLabelTimestamp(a.label);
+  const tb = parseDateLabelTimestamp(b.label);
+  if (ta !== null && tb !== null && ta !== tb) {
+    return ta - tb;
+  }
+  if (ta !== null && tb === null) return -1;
+  if (ta === null && tb !== null) return 1;
+  return a.colIndex - b.colIndex;
+}
+
 export function getViaStyleClass(value: string): string {
   const upper = value.trim().toUpperCase();
   if (!upper) return 'text-slate-400';

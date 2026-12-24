@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
+import appLogo from './assets/images/gathering_attendance_logo_1798110656257.jpg';
 import {
   CalendarPlus,
   Download,
@@ -39,6 +40,7 @@ import {
   DateColumn,
   MemberRow,
   PendingEdit,
+  compareDateColumnsChrono,
   compareNamesAlpha,
   normalizeTextKey,
 } from './types/attendance';
@@ -313,11 +315,15 @@ export default function App() {
     return list.sort((a, b) => compareNamesAlpha(a.name, b.name));
   }, [matrix, searchQuery]);
 
-  const visibleDates = useMemo(() => {
+  const chronologicalDates = useMemo(() => {
     if (!matrix) return [];
-    if (selectedDateFilter === 'ALL') return matrix.dates;
-    return matrix.dates.filter((d) => String(d.colIndex) === selectedDateFilter);
-  }, [matrix, selectedDateFilter]);
+    return [...matrix.dates].sort(compareDateColumnsChrono);
+  }, [matrix]);
+
+  const visibleDates = useMemo(() => {
+    if (selectedDateFilter === 'ALL') return chronologicalDates;
+    return chronologicalDates.filter((d) => String(d.colIndex) === selectedDateFilter);
+  }, [chronologicalDates, selectedDateFilter]);
 
   const runConfirmAction = async () => {
     if (!confirmState) return;
@@ -688,9 +694,18 @@ export default function App() {
       {/* MCGI Royal Navy & Gold Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b-2 border-[#C9971C] bg-[#0B2545] text-white">
         <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-4 px-4 sm:gap-8 sm:px-6">
-          <span className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-[#F5D67B]">
-            Gathering Attendance
-          </span>
+          <div className="flex shrink-0 items-center gap-2.5">
+            <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg ring-1 ring-[#F5D67B]/35">
+              <img
+                src={appLogo}
+                alt="Gathering Attendance logo"
+                className="h-full w-full scale-[1.12] object-cover"
+              />
+            </div>
+            <span className="whitespace-nowrap text-base font-bold tracking-tight text-[#F5D67B]">
+              Gathering Attendance
+            </span>
+          </div>
 
           <nav className="flex items-center gap-4 overflow-x-auto text-sm font-medium text-slate-200 sm:gap-6">
             {navItems.map((item) => {
@@ -939,8 +954,8 @@ export default function App() {
                         onChange={(e) => setSelectedDateFilter(e.target.value)}
                         className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-[#0B2545] outline-none focus:border-[#133A6E]"
                       >
-                        <option value="ALL">All Dates ({matrix.dates.length})</option>
-                        {matrix.dates.map((d) => (
+                        <option value="ALL">All Dates ({chronologicalDates.length})</option>
+                        {chronologicalDates.map((d) => (
                           <option key={d.colIndex} value={String(d.colIndex)}>
                             {d.label}
                           </option>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRight, Columns3, Lock, TableProperties } from 'lucide-react';
+import appLogo from '../assets/images/gathering_attendance_logo_1798110656257.jpg';
 
 interface SignedOutLandingProps {
   onSignIn: () => void;
@@ -16,9 +17,18 @@ export const SignedOutLanding: React.FC<SignedOutLandingProps> = ({
     <div className="min-h-screen bg-[#F6F8FB] text-[#0B1C33]">
       <header className="border-b-2 border-[#C9971C] bg-[#0B2545] text-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-6">
-          <span className="whitespace-nowrap text-lg font-bold tracking-tight text-[#F5D67B]">
-            Gathering Attendance
-          </span>
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg ring-1 ring-[#F5D67B]/35">
+              <img
+                src={appLogo}
+                alt="Gathering Attendance logo"
+                className="h-full w-full scale-[1.12] object-cover"
+              />
+            </div>
+            <span className="whitespace-nowrap text-lg font-bold tracking-tight text-[#F5D67B]">
+              Gathering Attendance
+            </span>
+          </div>
           <span className="hidden whitespace-nowrap text-sm text-slate-200 sm:inline">
             Google Sheets Sync
           </span>

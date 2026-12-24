@@ -4,6 +4,8 @@ import {
   MemberRow,
   PendingEdit,
   SpreadsheetMeta,
+  compareDateColumnsChrono,
+  compareNamesAlpha,
 } from '../types/attendance';
 
 export class SheetsApiError extends Error {
@@ -453,7 +455,10 @@ export async function createAttendanceSpreadsheet(
   const cleanTitle = options.title.trim() || 'Attendance Monitoring';
   const cleanTab = options.tabTitle.trim() || 'Attendance';
   const dateLabel = (options.initialDateLabel ?? '').trim().toUpperCase();
-  const names = (options.initialNames ?? []).map((n) => n.trim()).filter(Boolean);
+  const names = (options.initialNames ?? [])
+    .map((n) => n.trim().toUpperCase())
+    .filter(Boolean)
+    .sort(compareNamesAlpha);
 
   const createResp = await sheetsFetch<{
     spreadsheetId: string;
@@ -521,7 +526,10 @@ export async function initializeSheetHeaders(
   initialNames: string[]
 ): Promise<void> {
   const dateLabel = initialDateLabel.trim().toUpperCase();
-  const names = initialNames.map((n) => n.trim()).filter(Boolean);
+  const names = initialNames
+    .map((n) => n.trim().toUpperCase())
+    .filter(Boolean)
+    .sort(compareNamesAlpha);
   const row0 = dateLabel ? ['NAME', dateLabel, ''] : ['NAME'];
   const row1 = dateLabel ? ['', 'GATHERING', 'VIA'] : [''];
   const dataRows = names.map((n) => (dateLabel ? [n, '', ''] : [n]));
@@ -681,6 +689,41 @@ export async function deleteDateColumn(
   });
 }
 
+export async function sortSheetMembersAlpha(
+  accessToken: string,
+  spreadsheetId: string,
+  sheetId: number,
+  endRowIndex: number,
+  endColumnIndex: number
+): Promise<void> {
+  // Need at least 2 member rows (row indices 2 and 3) to sort
+  if (endRowIndex <= 3) return;
+  await sheetsFetch(`${SHEETS_BASE}/${encodeURIComponent(spreadsheetId)}:batchUpdate`, accessToken, {
+    method: 'POST',
+    body: JSON.stringify({
+      requests: [
+        {
+          sortRange: {
+            range: {
+              sheetId,
+              startRowIndex: 2,
+              endRowIndex,
+              startColumnIndex: 0,
+              endColumnIndex: Math.max(1, endColumnIndex),
+            },
+            sortSpecs: [
+              {
+                dimensionIndex: 0,
+                sortOrder: 'ASCENDING',
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  });
+}
+
 export async function appendMemberRows(
   accessToken: string,
   spreadsheetId: string,
@@ -688,7 +731,8 @@ export async function appendMemberRows(
   sheetTitle: string,
   startRowIndex: number,
   currentRowCount: number,
-  names: string[]
+  names: string[],
+  currentColCount = 52
 ): Promise<void> {
   const cleanNames = names.map((n) => n.trim().toUpperCase()).filter(Boolean);
   if (cleanNames.length === 0) return;
@@ -731,6 +775,9 @@ export async function appendMemberRows(
       }),
     }
   );
+
+  // Auto-sort member rows (row 3 onward, all columns) alphabetically in Google Sheets
+  await sortSheetMembersAlpha(accessToken, spreadsheetId, sheetId, neededRows, currentColCount);
 }
 
 export async function deleteMemberRow(
@@ -769,9 +816,10 @@ function csvEscapeCell(value: string): string {
 }
 
 export function exportMatrixToCsv(matrix: AttendanceMatrix): void {
+  const orderedDates = [...matrix.dates].sort(compareDateColumnsChrono);
   const header1 = [matrix.nameHeader];
   const header2 = [''];
-  for (const d of matrix.dates) {
+  for (const d of orderedDates) {
     header1.push(d.label, '');
     header2.push(d.gatheringHeader, d.viaHeader);
   }
@@ -781,9 +829,10 @@ export function exportMatrixToCsv(matrix: AttendanceMatrix): void {
     header2.map(csvEscapeCell).join(','),
   ];
 
-  for (const m of matrix.members) {
+  const sortedMembers = [...matrix.members].sort((a, b) => compareNamesAlpha(a.name, b.name));
+  for (const m of sortedMembers) {
     const row = [m.name];
-    for (const d of matrix.dates) {
+    for (const d of orderedDates) {
       const entry = m.entries[String(d.colIndex)] ?? { gathering: '', via: '' };
       row.push(entry.gathering, entry.via);
     }

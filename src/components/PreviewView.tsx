@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight, Copy, Plus, Search } from 'lucide-rea
 import {
   AttendanceMatrix,
   DEFAULT_GATHERING_PRESETS,
+  compareDateColumnsChrono,
   compareNamesAlpha,
   getViaStyleClass,
   normalizeTextKey,
@@ -38,8 +39,8 @@ export const PreviewView: React.FC<PreviewViewProps> = ({ matrix, onJumpToEncode
   const sessions = useMemo<SessionGroup[]>(() => {
     const groups: SessionGroup[] = [];
 
-    // Newest dates first
-    const orderedDates = [...matrix.dates].reverse();
+    // Newest dates first (even if a past date was encoded later)
+    const orderedDates = [...matrix.dates].sort(compareDateColumnsChrono).reverse();
     for (const d of orderedDates) {
       const colKey = String(d.colIndex);
       const byGathering = new Map<string, Array<{ name: string; gathering: string; via: string }>>();

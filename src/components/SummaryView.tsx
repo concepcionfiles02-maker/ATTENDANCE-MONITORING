@@ -1,5 +1,9 @@
 import React, { useMemo } from 'react';
-import { AttendanceMatrix, normalizeTextKey } from '../types/attendance';
+import {
+  AttendanceMatrix,
+  compareDateColumnsChrono,
+  normalizeTextKey,
+} from '../types/attendance';
 
 interface SummaryViewProps {
   matrix: AttendanceMatrix;
@@ -14,7 +18,8 @@ export const SummaryView: React.FC<SummaryViewProps> = ({ matrix }) => {
     let totalViewing = 0;
     let totalOtherLokal = 0;
 
-    const perDate = matrix.dates.map((d) => {
+    const orderedDates = [...matrix.dates].sort(compareDateColumnsChrono);
+    const perDate = orderedDates.map((d) => {
       let lokal = 0;
       let apalit = 0;
       let zoom = 0;
