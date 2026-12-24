@@ -69,6 +69,7 @@ export interface ActiveConnection {
 export const DEFAULT_GATHERING_PRESETS = [
   'PM',
   'WS',
+  'COMBINE PM/WS',
   'TG',
   'SPBB DAY 1',
   'SPBB DAY 2',
